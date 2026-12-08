@@ -200,6 +200,33 @@
   .pp-btns a.primary:hover{filter:brightness(1.07)}
   .pp-btns a.ghost{background:rgba(255,255,255,.05);color:#cfd9ee;border:1px solid var(--line)}
   .pp-btns a.ghost:hover{background:rgba(255,255,255,.1)}
+  .pp-list{margin:11px 0 0;padding:0 0 0 16px;font-size:12px;color:#b9c6de}
+  .pp-list li{margin:0 0 6px;line-height:1.45}
+  .pp-list li::marker{color:var(--gold)}
+  .pp-tip{
+    margin-top:10px;font-size:11.5px;line-height:1.45;color:#98a8c6;
+    border-left:2px solid rgba(233,196,106,.55);padding-left:9px;
+  }
+
+  /* ---------- вкладки план / идеи ---------- */
+  .tabs{display:flex;gap:6px;margin-top:12px}
+  .tab{
+    flex:1;padding:8px 6px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.03);color:#9fb0d0;
+    font:600 11.5px/1 "Segoe UI",sans-serif;transition:.15s;
+  }
+  .tab:hover{background:rgba(255,255,255,.07);color:#dbe6ff}
+  .tab.active{background:rgba(233,196,106,.16);border-color:rgba(233,196,106,.5);color:var(--gold2)}
+  .ideas-mode .route-all{display:none!important}
+  .ideas-mode .route-sel{display:none!important}
+  #ideaList{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 10px 6px;scrollbar-width:thin}
+  #ideaList::-webkit-scrollbar{width:8px}
+  #ideaList::-webkit-scrollbar-thumb{background:#26344f;border-radius:8px}
+
+  .item.idea .num{background:transparent!important;border:1.5px solid var(--gold);color:var(--gold2);font-size:11px}
+  .pin.idea i{background:#1b2740!important;border:2px solid var(--gold);color:var(--gold2)!important;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  .pin.idea i span{font-size:11px}
+  .idea-note{padding:10px 12px 6px;font-size:11.5px;color:#6d7c9b;line-height:1.45}
   .pp-src{
     display:block;margin-top:10px;font-size:11.5px;color:#8d9cbb;text-decoration:none;
     border-top:1px solid rgba(255,255,255,.08);padding-top:9px;
@@ -249,7 +276,7 @@
       position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;flex:none;
       height:auto;max-height:66dvh;border-right:0;border-top:1px solid var(--line);
       border-radius:18px 18px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.5);
-      transform:translateY(calc(100% - 104px));transition:transform .3s cubic-bezier(.32,.72,0,1);
+      transform:translateY(calc(100% - var(--peek, 140px)));transition:transform .3s cubic-bezier(.32,.72,0,1);
       padding-bottom:env(safe-area-inset-bottom);
     }
     #side.open{transform:translateY(0)}
@@ -273,7 +300,8 @@
     .leaflet-popup-content{width:210px!important;margin:13px 14px}
     .leaflet-control-attribution{font-size:9px!important}
     .hint{display:none}
-    .greet{left:50%;bottom:calc(104px + 12px);transform:translateX(-50%);padding:8px 13px 8px 10px;font-size:12px}
+    .greet{left:50%;bottom:calc(var(--peek, 140px) + 10px);transform:translateX(-50%);padding:8px 13px 8px 10px;font-size:12px;transition:opacity .2s, transform .2s}
+    body.sheet-open .greet{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(10px)}
     .greet:hover{transform:translateX(-50%) translateY(-2px)}
     .toast{top:10px;padding:14px 18px;font-size:13.5px}
   }
@@ -296,10 +324,15 @@
       <button class="route-all" id="routeAll">
         <span>🧭</span> Маршрут по всем точкам
       </button>
+      <div class="tabs">
+        <button class="tab active" id="tabPlan">План · 15</button>
+        <button class="tab" id="tabIdeas">Идеи рядом · 18</button>
+      </div>
     </div>
 
     <div id="list"></div>
-    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v5</span></div>
+    <div id="ideaList" style="display:none"></div>
+    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v6</span></div>
 
     <div class="foot">
       <button class="route-sel" id="routeSel">Маршрут по выбранным (0)</button>
@@ -420,6 +453,162 @@ const POINTS = [
   }
 ];
 
+/* подробности по нашим точкам */
+const DETAILS = {
+  "Усадьба Бахтимерево": {
+    facts:[
+      "Усадьба Бахтимерево-Милославское XVIII–XIX вв.: главный дом, конный двор, заросший парк.",
+      "Сейчас это руины: перекрытия обрушены, внутри пусто, территория сильно заросла.",
+      "Рядом Покровская церковь в Елино и Песковские карьеры."
+    ],
+    tip:"Смотреть снаружи, внутрь лучше не лезть — реально опасно."
+  },
+  "Пруды у Дуброво": {
+    facts:[
+      "Каскад лесных прудов за деревней Дуброво, по дороге из Песков.",
+      "Зимой — лёд и тишина, летом — купание и рыбалка."
+    ],
+    tip:"Удобно совместить с усадьбой Бахтимерево — 10 минут на машине."
+  },
+  "Берег Оки у Селец": {
+    facts:[
+      "Высокий берег Оки в Рыбновском районе Рязанской области.",
+      "В 2,5 км — Сельцы, где в 1943-м формировали 1-ю пехотную дивизию им. Костюшко (там мемориал).",
+      "В 6 км по прямой — Константиново, музей-заповедник Есенина."
+    ],
+    tip:"Закат над Окой здесь — один из лучших на всём маршруте."
+  },
+  "Голубые озёра": {
+    facts:[
+      "Затопленные известняковые карьеры у Луховиц: вода бирюзовая из-за извести.",
+      "Рядом ещё несколько озёр и карьер №1, подъезды грунтовые.",
+      "Лёд зимой неровный — на середину лучше не выходить."
+    ],
+    tip:"Лучше на закате; обувь не жалко — глина и грязь."
+  },
+  "Лагерь «Ленинец»": {
+    facts:[
+      "Пионерлагерь «Ленинец» под Озёрами: корпуса, столовая, бассейн, сцена.",
+      "Закрыт в 1990-е, разрушается; на стенах надписи разных лет.",
+      "Дорога через Сосновку–Трегубово в ямах, но проезжая."
+    ],
+    tip:"Днём и с фонарём: внутри темно, полы и лестницы ветхие."
+  },
+  "ДОЛ «Лесная сказка»": {
+    facts:[
+      "Детский лагерь «Лесная сказка» у деревни Городня, в сосновом бору.",
+      "Территория заброшена, корпуса разрушаются."
+    ],
+    tip:"В 700 м — турбаза «Ока», удобно обойти обе за одну вылазку."
+  },
+  "Карьер у Акатьево": {
+    facts:[
+      "Карьер у Акатьевского шоссе; рядом щебнедробилка — объект действующий или полудействующий.",
+      "Вокруг отвалы и подъездные пути, зимой пусто и фактурно."
+    ],
+    tip:"Заезд разведать заранее: техника может работать."
+  },
+  "Турбаза «Ока»": {
+    facts:[
+      "Заброшенная турбаза на берегу Оки у Городни: спальные корпуса, беседки, спуск к воде.",
+      "Охраны нет, конструкции ветхие."
+    ],
+    tip:"Совместить с «Лесной сказкой» — они рядом."
+  },
+  "Село Дединово": {
+    facts:[
+      "Судоверфь XVII века: здесь в 1668-м построили фрегат «Орёл» — первый русский военный корабль.",
+      "Дединовский музей, Троицкая и Казанская церкви, усадьба Толстых.",
+      "Село стоит на Оке: рядом старица и заливные луга."
+    ],
+    tip:"Без экскурсии в музее село «не раскроется» — стоит взять."
+  },
+  "Усадьба Липгарта": {
+    facts:[
+      "Историческое здание XX века с садом в Щурове, объект культурного наследия.",
+      "Сейчас пустует: внутри мусор и следы костров, на чердак можно подняться.",
+      "Состояние аварийное."
+    ],
+    tip:"Лестницы ветхие — аккуратно."
+  },
+  "Бункер у Городка": {
+    facts:[
+      "Заброшенный военный бункер в лесу у Ступино (район Городок/Мещерино).",
+      "Внутри длинный тёмный коридор; рядом второй бункер побольше и руины построек.",
+      "Заезд через Шкинь по лесной дороге."
+    ],
+    tip:"Фонарь обязателен: в коридоре вода и мусор."
+  },
+  "Капонир": {
+    facts:[
+      "Капонир — фортификационное сооружение у Мещерино-1, полностью заброшено.",
+      "Монументальные бетонные стены, всё заросло; по мишеням видно, что бывают страйкболисты."
+    ],
+    tip:"В день игр лучше не заезжать."
+  },
+  "Мусорная площадка": {
+    facts:[
+      "Ориентир рядом с бункером — по ней удобно искать съезд.",
+      "Единственный отзыв на Яндексе: «воняет»."
+    ],
+    tip:"Точка-ориентир, смотреть нечего."
+  },
+  "Военный городок": {
+    facts:[
+      "Заброшенный военный городок у Ступино: КПП, казармы, руины.",
+      "В 1,5 км от бункера — можно обойти пешком по лесу."
+    ],
+    tip:"Ямы и арматура — смотреть под ноги."
+  },
+  "Сосновый Бор (Коломна-1)": {
+    facts:[
+      "Военный городок Коломна-1 в сосновом бору, около 2,5 тыс. жителей.",
+      "Школа, магазины, типовая застройка среди сосен."
+    ],
+    tip:"По пути к Луховицам — быстрый заход за продуктами."
+  }
+};
+
+/* идеи рядом */
+const IDEAS = [
+  {name:"Коломенский кремль", lat:55.103397, lon:38.752647, kind:"кремль",
+   note:"Крепость 1525–1531 гг., одна из самых больших в России. Внутри — Соборная площадь, Успенский собор, музеи. С этого логично начать Коломну."},
+  {name:"Брусенский монастырь", lat:55.103946, lon:38.752685, kind:"монастырь",
+   note:"Женский монастырь внутри кремля, основан в 1552 году. Крестовоздвиженский собор XVI века."},
+  {name:"Старо-Голутвин монастырь", lat:55.078864, lon:38.832906, kind:"монастырь",
+   note:"Мужской монастырь XIV века, связанный с Дмитрием Донским и Сергием Радонежским. Вид на Москву-реку."},
+  {name:"Бобренев монастырь", lat:55.119260, lon:38.760114, kind:"монастырь",
+   note:"Монастырь 1381 года на другом берегу Москвы-реки. К нему ведёт наплавной мост — уже само по себе аттракцион."},
+  {name:"Музейная фабрика пастилы", lat:55.102244, lon:38.770308, kind:"музей",
+   note:"Коломенская пастила: театрализованные экскурсии, чаепитие и дегустация. Один из самых популярных музеев города."},
+  {name:"Мемориальный парк", lat:55.095519, lon:38.771339, kind:"парк",
+   note:"Тихий парк у стен кремля: Вечный огонь, памятники, вид на Москву-реку."},
+  {name:"Усадьба Марьинка", lat:55.242872, lon:38.319802, kind:"усадьба",
+   note:"Руины усадьбы XIX века в Ступинском районе: дом, парк, пруды. Одна из самых атмосферных заброшек округи."},
+  {name:"Усадьба Сенницы", lat:54.863455, lon:38.758252, kind:"усадьба",
+   note:"Усадьба Гагариных XVIII–XIX вв.: руины дворца, каскад прудов, парк и церковь. Красиво и запущенно одновременно."},
+  {name:"Усадьба Акатьево", lat:54.985320, lon:38.755930, kind:"усадьба",
+   note:"Остатки двух имений — Кусевицкого и Манухиной: руины, парк, пруды. Рядом карьер, который уже в плане."},
+  {name:"Усадьба Алёшково", lat:54.902413, lon:38.371296, kind:"усадьба",
+   note:"Руины усадьбы в лесу у Ступино. Совсем дикое место, добираться по грунтовке."},
+  {name:"Шкинь · церковь Сошествия Святого Духа", lat:55.193215, lon:38.486900, kind:"храм",
+   note:"Один из красивейших храмов Подмосковья в стиле ампир XIX века. Рядом остатки усадьбы."},
+  {name:"Ростиславль Рязанский", lat:54.873890, lon:38.634170, kind:"городище",
+   note:"Древнерусский город 1153 года, исчезнувший в XVII веке. Валы, высокий берег Оки, виды."},
+  {name:"Константиново · музей Есенина", lat:54.864720, lon:39.600560, kind:"музей",
+   note:"Музей-заповедник на высоком берегу Оки: дом поэта, школа, церковь. Красиво и по-настоящему атмосферно."},
+  {name:"Минарет в Дивово", lat:54.791670, lon:39.433610, kind:"усадьба",
+   note:"Всё, что осталось от усадьбы, — минарет-«каприз» XIX века. Неожиданно и очень фотогенично."},
+  {name:"Бастанова гора", lat:54.928937, lon:39.255306, kind:"смотровая",
+   note:"Смотровая над Окой у Луховиц: обрыв, сосны, вид на пойму и старицы."},
+  {name:"Ильясовский порог", lat:54.925501, lon:38.801660, kind:"природа",
+   note:"Перекат на Оке: шумная вода, камни, живописные берега. Зимой — наледь и фактура."},
+  {name:"Луховицы · огурец и Пётр I", lat:54.965082, lon:39.025519, kind:"город",
+   note:"Памятник огурцу-кормильцу и Петру Первому. Огуречная столица России, рядом музей и кафе."},
+  {name:"Щуровский цементный завод", lat:55.063930, lon:38.802050, kind:"индустриал",
+   note:"Старый цементный завод и карьеры вокруг: мощная индустриальная фактура для фото."}
+];
+
 /* ---------- карта ---------- */
 const map = L.map("map", { zoomControl:true, attributionControl:true }).setView([55.0, 38.9], 10);
 
@@ -494,12 +683,17 @@ function iconFor(p, i){
 
 function popupHtml(p, i){
   const v = isVisited(p);
+  const d = DETAILS[p.name];
+  const facts = d && d.facts ? `<ul class="pp-list">${d.facts.map(f => `<li>${f}</li>`).join("")}</ul>` : "";
+  const tip = d && d.tip ? `<div class="pp-tip">${d.tip}</div>` : "";
   return `
     <div class="pp">
       <span class="pp-tag" style="--c:${CAT[p.cat].color}">${CAT[p.cat].label}</span>
       <h3>${p.name}</h3>
       <div class="pp-km">${fmtKm(p.km)} от отеля</div>
       <p>${p.note}</p>
+      ${facts}
+      ${tip}
       <button class="pp-visit${v ? " on" : ""}" onclick="toggleVisit(${i})">${v ? "✓ Уже посетили" : "Отметить: посетили"}</button>
       <div class="pp-btns">
         <a class="primary" target="_blank" rel="noopener" href="${p.src}">Яндекс Карты</a>
@@ -511,7 +705,7 @@ function popupHtml(p, i){
 const markers = [];
 POINTS.forEach((p, i) => {
   const m = L.marker([p.lat, p.lon], { icon: iconFor(p, i), title: p.name }).addTo(map);
-  m.bindPopup(popupHtml(p, i), { closeButton:true, maxWidth:300, autoPanPadding:[30,90] });
+  m.bindPopup(popupHtml(p, i), { closeButton:true, maxWidth:310, maxHeight:420, autoPanPadding:[30,90] });
   m.on("click", () => setActive(i));
   markers.push(m);
 });
@@ -587,6 +781,56 @@ window.toggleVisit = function(i){
 };
 updateCount();
 
+/* ---------- идеи рядом ---------- */
+const ideaListEl = document.getElementById("ideaList");
+const ideaLayer = L.layerGroup();
+const ideaMarkers = [];
+
+IDEAS.forEach(p => { p.km = kmBetween(HOTEL, p); });
+IDEAS.sort((a, b) => a.km - b.km);
+
+IDEAS.forEach((p, i) => {
+  const letter = String.fromCharCode(65 + i);
+  p.letter = letter;
+
+  const m = L.marker([p.lat, p.lon], {
+    icon: L.divIcon({
+      className: "pin idea", iconSize:[30,30], iconAnchor:[15,30], popupAnchor:[0,-28],
+      html: `<i><span>${letter}</span></i>`
+    }),
+    title: p.name
+  });
+  m.bindPopup(`
+    <div class="pp">
+      <span class="pp-tag" style="--c:#e9c46a">${p.kind}</span>
+      <h3>${p.name}</h3>
+      <div class="pp-km">${fmtKm(p.km)} от отеля · идея</div>
+      <p>${p.note}</p>
+      <div class="pp-tip">Скажи в чате «добавь ${letter}» — поставлю в план и пересчитаю нумерацию.</div>
+    </div>`, { closeButton:true, maxWidth:300, maxHeight:380, autoPanPadding:[30,90] });
+  m.addTo(ideaLayer);
+  ideaMarkers.push(m);
+
+  const row = document.createElement("div");
+  row.className = "item idea";
+  row.dataset.idea = i;
+  row.innerHTML = `
+    <div class="num">${letter}</div>
+    <div class="info">
+      <div class="name">${p.name}</div>
+      <div class="tag">${p.kind} · ${fmtKm(p.km)} от отеля</div>
+    </div>
+    <button class="go" title="Показать на карте">→</button>
+  `;
+  row.addEventListener("click", () => {
+    if (window.__setIdeaMode) window.__setIdeaMode();
+    map.flyTo([p.lat, p.lon], 13, { duration:.7 });
+    setTimeout(() => m.openPopup(), 750);
+    if (window.innerWidth <= 820) side.classList.remove("open");
+  });
+  ideaListEl.appendChild(row);
+});
+
 /* ---------- активная точка ---------- */
 function setActive(i){
   document.querySelectorAll(".item").forEach(el => el.classList.toggle("active", +el.dataset.i === i));
@@ -633,10 +877,44 @@ document.getElementById("baseFly").addEventListener("click", () => {
 
 /* ---------- мобильная панель ---------- */
 const side = document.getElementById("side");
+
+/* ---------- вкладки план / идеи ---------- */
+const tabPlan = document.getElementById("tabPlan");
+const tabIdeas = document.getElementById("tabIdeas");
+tabPlan.textContent = "План · " + POINTS.length;
+tabIdeas.textContent = "Идеи рядом · " + IDEAS.length;
+
+let mode = "plan";
+function setMode(m){
+  mode = m;
+  const plan = m === "plan";
+  listEl.style.display = plan ? "" : "none";
+  ideaListEl.style.display = plan ? "none" : "";
+  tabPlan.classList.toggle("active", plan);
+  tabIdeas.classList.toggle("active", !plan);
+  side.classList.toggle("ideas-mode", !plan);
+  if (plan) { if (map.hasLayer(ideaLayer)) map.removeLayer(ideaLayer); }
+  else if (!map.hasLayer(ideaLayer)) ideaLayer.addTo(map);
+}
+window.__setIdeaMode = () => { if (mode !== "ideas") setMode("ideas"); };
+tabPlan.addEventListener("click", () => setMode("plan"));
+tabIdeas.addEventListener("click", () => setMode("ideas"));
 document.getElementById("head").addEventListener("click", (e) => {
+  if (e.target.closest(".tabs") || e.target.closest(".qr-btn")) return;
   if (window.innerWidth <= 820 && !e.target.closest(".route-all")) side.classList.toggle("open");
 });
+new MutationObserver(() => document.body.classList.toggle("sheet-open", side.classList.contains("open")))
+  .observe(side, { attributes:true, attributeFilter:["class"] });
 map.on("click", () => { if (window.innerWidth <= 820) side.classList.remove("open"); setActive(-1); });
+map.on("popupopen", () => document.getElementById("toast").classList.remove("show"));
+
+/* высота «язычка» нижней панели на телефоне */
+function updatePeek(){
+  if (window.innerWidth <= 820) document.documentElement.style.setProperty("--peek", document.getElementById("head").offsetHeight + "px");
+  else document.documentElement.style.removeProperty("--peek");
+}
+window.addEventListener("resize", updatePeek);
+setTimeout(updatePeek, 50);
 
 /* ---------- старт ---------- */
 const bounds = L.latLngBounds([...POINTS.map(p => [p.lat, p.lon]), [HOTEL.lat, HOTEL.lon]]);
