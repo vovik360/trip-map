@@ -131,6 +131,19 @@
     box-shadow:0 24px 60px rgba(0,0,0,.55);
   }
   .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+  /* ---------- кнопка слоя идей ---------- */
+  .ideas-toggle{
+    position:fixed;right:16px;bottom:44px;z-index:460;
+    display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;
+    border:1px solid rgba(233,196,106,.4);background:rgba(17,26,47,.94);color:#cfd9ee;
+    font:600 12px/1 "Segoe UI",sans-serif;cursor:pointer;
+    box-shadow:0 10px 24px rgba(0,0,0,.45);transition:transform .15s, background .15s, border-color .15s;
+  }
+  .ideas-toggle .star{color:var(--gold);font-size:13px;line-height:1}
+  .ideas-toggle:hover{transform:translateY(-2px)}
+  .ideas-toggle.on{background:rgba(233,196,106,.18);border-color:rgba(233,196,106,.8);color:var(--gold2)}
+  .ideas-toggle.on .star{color:#ffe6a8}
   .toast small{display:block;margin-top:7px;font-weight:400;font-size:12.5px;color:#a9b8d6}
 
   /* ---------- qr ---------- */
@@ -302,6 +315,7 @@
     .hint{display:none}
     .greet{left:50%;bottom:calc(var(--peek, 140px) + 10px);transform:translateX(-50%);padding:8px 13px 8px 10px;font-size:12px;transition:opacity .2s, transform .2s}
     body.sheet-open .greet{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(10px)}
+    .ideas-toggle{right:12px;bottom:calc(var(--peek, 140px) + 10px);padding:8px 12px;font-size:11.5px}
     .greet:hover{transform:translateX(-50%) translateY(-2px)}
     .toast{top:10px;padding:14px 18px;font-size:13.5px}
   }
@@ -332,7 +346,7 @@
 
     <div id="list"></div>
     <div id="ideaList" style="display:none"></div>
-    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v7</span></div>
+    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v8</span></div>
 
     <div class="foot">
       <button class="route-sel" id="routeSel">Маршрут по выбранным (0)</button>
@@ -341,6 +355,7 @@
 </div>
 
 <button class="greet" id="greet"><span>🎄</span> Привет, Макс!</button>
+<button class="ideas-toggle" id="ideasToggle" title="Показать / скрыть идеи на карте"><span class="star">☆</span> Идеи</button>
 <div class="toast" id="toast">Макс, с наступающим! 🎉<small>Хорошей поездки 3–7 января · маршрут уже собран</small></div>
 <div class="qrbox" id="qrbox">
   <div class="card">
@@ -906,6 +921,19 @@ tabPlan.textContent = "План · " + POINTS.length;
 tabIdeas.textContent = "Идеи рядом · " + IDEAS.length;
 
 let mode = "plan";
+let ideasVisible = false;
+try { ideasVisible = localStorage.getItem("ideasOn") === "1"; } catch(e) {}
+
+function applyIdeas(){
+  if (ideasVisible && !map.hasLayer(ideaLayer)) ideaLayer.addTo(map);
+  if (!ideasVisible && map.hasLayer(ideaLayer)) map.removeLayer(ideaLayer);
+  const btn = document.getElementById("ideasToggle");
+  btn.classList.toggle("on", ideasVisible);
+  btn.querySelector(".star").textContent = ideasVisible ? "★" : "☆";
+  try { localStorage.setItem("ideasOn", ideasVisible ? "1" : "0"); } catch(e) {}
+}
+function showIdeas(){ ideasVisible = true; applyIdeas(); }
+
 function setMode(m){
   mode = m;
   const plan = m === "plan";
@@ -914,12 +942,18 @@ function setMode(m){
   tabPlan.classList.toggle("active", plan);
   tabIdeas.classList.toggle("active", !plan);
   side.classList.toggle("ideas-mode", !plan);
-  if (plan) { if (map.hasLayer(ideaLayer)) map.removeLayer(ideaLayer); }
-  else if (!map.hasLayer(ideaLayer)) ideaLayer.addTo(map);
+  if (!plan) ideasVisible = true;
+  applyIdeas();
 }
-window.__setIdeaMode = () => { if (mode !== "ideas") setMode("ideas"); };
+window.__setIdeaMode = () => { if (mode !== "ideas") setMode("ideas"); else showIdeas(); };
+window.__showIdeas = showIdeas;
 tabPlan.addEventListener("click", () => setMode("plan"));
 tabIdeas.addEventListener("click", () => setMode("ideas"));
+document.getElementById("ideasToggle").addEventListener("click", () => {
+  ideasVisible = !ideasVisible;
+  applyIdeas();
+});
+applyIdeas();
 document.getElementById("head").addEventListener("click", (e) => {
   if (e.target.closest(".tabs") || e.target.closest(".qr-btn")) return;
   if (window.innerWidth <= 820 && !e.target.closest(".route-all")) side.classList.toggle("open");
