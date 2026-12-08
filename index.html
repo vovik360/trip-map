@@ -114,18 +114,23 @@
     background:linear-gradient(135deg,#fbe9b6,var(--gold));
     box-shadow:0 10px 26px rgba(0,0,0,.4);
     transition:transform .18s ease, box-shadow .18s ease;
+    animation:greetPulse 3.4s ease-out infinite;
+  }
+  @keyframes greetPulse{
+    0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 0 0 rgba(233,196,106,.55)}
+    55%{box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 0 12px rgba(233,196,106,0)}
   }
   .greet:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.5)}
   .greet span{font-size:14px;line-height:1}
   .toast{
-    position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.94);
+    position:fixed;left:50%;top:16px;transform:translate(-50%,-10px) scale(.97);
     z-index:2000;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
     background:linear-gradient(160deg,#182747,#101a2f);border:1px solid rgba(233,196,106,.45);
     border-radius:16px;padding:18px 24px;max-width:min(90vw,360px);text-align:center;
     font:600 15px/1.45 "Segoe UI",sans-serif;color:#f2f6ff;
     box-shadow:0 24px 60px rgba(0,0,0,.55);
   }
-  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
   .toast small{display:block;margin-top:7px;font-weight:400;font-size:12.5px;color:#a9b8d6}
 
   /* ---------- qr ---------- */
@@ -195,6 +200,11 @@
   .pp-btns a.primary:hover{filter:brightness(1.07)}
   .pp-btns a.ghost{background:rgba(255,255,255,.05);color:#cfd9ee;border:1px solid var(--line)}
   .pp-btns a.ghost:hover{background:rgba(255,255,255,.1)}
+  .pp-src{
+    display:block;margin-top:10px;font-size:11.5px;color:#8d9cbb;text-decoration:none;
+    border-top:1px solid rgba(255,255,255,.08);padding-top:9px;
+  }
+  .pp-src:hover{color:var(--gold2)}
 
   /* ---------- mobile ---------- */
   @media (max-width:820px){
@@ -230,7 +240,7 @@
     .hint{display:none}
     .greet{left:50%;bottom:calc(74px + 12px);transform:translateX(-50%);padding:8px 13px 8px 10px;font-size:12px}
     .greet:hover{transform:translateX(-50%) translateY(-2px)}
-    .toast{top:40%}
+    .toast{top:10px;padding:14px 18px;font-size:13.5px}
   }
 </style>
 </head>
@@ -249,7 +259,7 @@
     </div>
 
     <div id="list"></div>
-    <div class="hint">Ставь галочки, чтобы собрать свой маршрут. Стрелка → сразу строит дорогу до точки.</div>
+    <div class="hint">Ставь галочки, чтобы собрать свой маршрут. Стрелка → открывает карточку точки. <span style="opacity:.45">· v4</span></div>
 
     <div class="foot">
       <button class="route-sel" id="routeSel">Маршрут по выбранным (0)</button>
@@ -428,11 +438,11 @@ POINTS.forEach((p, i) => {
       <h3>${p.name}</h3>
       <p>${p.note}</p>
       <div class="pp-btns">
-        <a class="primary" target="_blank" rel="noopener" href="${yandexRoute([p], true)}">Маршрут</a>
+        <a class="primary" target="_blank" rel="noopener" href="${p.src}">Яндекс.Карты</a>
         <a class="ghost" target="_blank" rel="noopener" href="${googleRoute(p)}">Google</a>
       </div>
     </div>
-  `, { closeButton:true, maxWidth:300, autoPanPadding:[30,80] });
+  `, { closeButton:true, maxWidth:300, autoPanPadding:[30,90] });
   m.on("click", () => setActive(i));
   markers.push(m);
 });
@@ -450,15 +460,13 @@ POINTS.forEach((p, i) => {
       <div class="name">${p.name}</div>
       <div class="tag">${CAT[p.cat].label}</div>
     </div>
-    <button class="go" title="Маршрут до точки" data-go="${i}">→</button>
+    <button class="go" title="Открыть карточку точки" data-go="${i}">→</button>
   `;
   row.addEventListener("click", (e) => {
-    if (e.target.closest(".chk") || e.target.closest(".go")) return;
+    if (e.target.closest(".chk")) return;
     focusPoint(i);
   });
-  row.querySelector(".go").addEventListener("click", () => {
-    window.open(yandexRoute([POINTS[i]], true), "_blank", "noopener");
-  });
+  row.querySelector(".go").addEventListener("click", () => focusPoint(i));
   listEl.appendChild(row);
 });
 
@@ -520,14 +528,11 @@ const toast = document.getElementById("toast");let toastTimer;
 function showToast(){
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 5500);
 }
 document.getElementById("greet").addEventListener("click", showToast);
 toast.addEventListener("click", () => toast.classList.remove("show"));
-if (!sessionStorage.getItem("hi-max")) {
-  sessionStorage.setItem("hi-max", "1");
-  setTimeout(showToast, 900);
-}
+setTimeout(showToast, 700);
 
 /* ---------- QR ---------- */
 const qrbox = document.getElementById("qrbox");
