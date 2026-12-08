@@ -346,7 +346,7 @@
 
     <div id="list"></div>
     <div id="ideaList" style="display:none"></div>
-    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v8</span></div>
+    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v9</span></div>
 
     <div class="foot">
       <button class="route-sel" id="routeSel">Маршрут по выбранным (0)</button>
@@ -682,6 +682,10 @@ function yandexPoint(p){
 function googleRoute(p){
   return "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon + "&travelmode=driving";
 }
+function yandexSearch(p){
+  const q = p.name.split(" · ")[0];
+  return "https://yandex.ru/maps/?text=" + encodeURIComponent(q) + "&ll=" + p.lon + "," + p.lat + "&z=14";
+}
 
 /* ---------- база и расстояния ---------- */
 const HOTEL = { name:"40-й Меридиан · Яхт-клуб", addr:"Береговая ул., 48, Коломна", lat:55.072833, lon:38.854039 };
@@ -842,6 +846,10 @@ IDEAS.forEach((p, i) => {
       <h3>${p.name}</h3>
       <div class="pp-km">${fmtKm(p.km)} от отеля · идея</div>
       <p>${p.note}</p>
+      <div class="pp-btns">
+        <a class="primary" target="_blank" rel="noopener" href="${yandexSearch(p)}">Яндекс Карты</a>
+        <a class="ghost" target="_blank" rel="noopener" href="${googleRoute(p)}">Google</a>
+      </div>
       <div class="pp-tip">Скажи в чате «добавь ${letter}» — поставлю в план и пересчитаю нумерацию.</div>
     </div>`, { closeButton:true, maxWidth:300, maxHeight:380, autoPanPadding:[30,90] });
   m.addTo(ideaLayer);
