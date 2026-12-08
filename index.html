@@ -128,6 +128,25 @@
   .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
   .toast small{display:block;margin-top:7px;font-weight:400;font-size:12.5px;color:#a9b8d6}
 
+  /* ---------- qr ---------- */
+  .qr-btn{
+    position:absolute;right:14px;top:16px;padding:6px 11px;border-radius:9px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#cfd9ee;
+    font:700 11px/1 "Segoe UI",sans-serif;letter-spacing:.8px;transition:.15s;
+  }
+  .qr-btn:hover{background:rgba(233,196,106,.15);color:var(--gold2);border-color:rgba(233,196,106,.4)}
+  .qrbox{
+    position:fixed;inset:0;z-index:2500;display:none;place-items:center;
+    background:rgba(5,9,18,.78);backdrop-filter:blur(6px);
+  }
+  .qrbox.show{display:grid}
+  .qrbox .card{
+    background:#fff;border-radius:18px;padding:16px 16px 14px;text-align:center;
+    box-shadow:0 30px 70px rgba(0,0,0,.6);
+  }
+  .qrbox img{display:block;width:min(64vw,300px);height:auto;border-radius:8px}
+  .qrbox p{margin:10px 0 0;font:600 12px/1.4 "Segoe UI",sans-serif;color:#243049}
+
   /* ---------- leaflet ---------- */
   .leaflet-container{background:#0a0f1e;font-family:inherit}
   .leaflet-control-zoom a{
@@ -221,6 +240,7 @@
 
   <aside id="side">
     <div class="head" id="head">
+      <button class="qr-btn" id="qrBtn" title="QR-код для телефона">QR</button>
       <h1>Новогодняя поездка</h1>
       <p class="sub"><b>3–7 января</b> · <span id="cnt">15</span> точек · Коломна · Ступино · Ока</p>
       <button class="route-all" id="routeAll">
@@ -239,6 +259,12 @@
 
 <button class="greet" id="greet"><span>🎄</span> Привет, Макс!</button>
 <div class="toast" id="toast">Макс, с наступающим! 🎉<small>Хорошей поездки 3–7 января · маршрут уже собран</small></div>
+<div class="qrbox" id="qrbox">
+  <div class="card">
+    <img src="qr.png" alt="QR-код на карту">
+    <p>Наведи камеру телефона</p>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -490,8 +516,7 @@ window.__map = map;
 window.__markers = markers;
 
 /* ---------- привет Максу ---------- */
-const toast = document.getElementById("toast");
-let toastTimer;
+const toast = document.getElementById("toast");let toastTimer;
 function showToast(){
   toast.classList.add("show");
   clearTimeout(toastTimer);
@@ -503,6 +528,14 @@ if (!sessionStorage.getItem("hi-max")) {
   sessionStorage.setItem("hi-max", "1");
   setTimeout(showToast, 900);
 }
+
+/* ---------- QR ---------- */
+const qrbox = document.getElementById("qrbox");
+document.getElementById("qrBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  qrbox.classList.add("show");
+});
+qrbox.addEventListener("click", () => qrbox.classList.remove("show"));
 </script>
 </body>
 </html>
