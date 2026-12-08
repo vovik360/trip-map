@@ -106,6 +106,28 @@
   .route-sel.show{display:block}
   .route-sel:hover{background:rgba(233,196,106,.12);border-color:rgba(233,196,106,.4);color:var(--gold2)}
 
+  /* ---------- приветствие ---------- */
+  .greet{
+    position:fixed;left:396px;bottom:16px;z-index:450;
+    display:flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;
+    border:0;cursor:pointer;font:600 12.5px/1 "Segoe UI",sans-serif;color:#1a1405;
+    background:linear-gradient(135deg,#fbe9b6,var(--gold));
+    box-shadow:0 10px 26px rgba(0,0,0,.4);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .greet:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+  .greet span{font-size:14px;line-height:1}
+  .toast{
+    position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.94);
+    z-index:2000;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+    background:linear-gradient(160deg,#182747,#101a2f);border:1px solid rgba(233,196,106,.45);
+    border-radius:16px;padding:18px 24px;max-width:min(90vw,360px);text-align:center;
+    font:600 15px/1.45 "Segoe UI",sans-serif;color:#f2f6ff;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .toast small{display:block;margin-top:7px;font-weight:400;font-size:12.5px;color:#a9b8d6}
+
   /* ---------- leaflet ---------- */
   .leaflet-container{background:#0a0f1e;font-family:inherit}
   .leaflet-control-zoom a{
@@ -187,6 +209,9 @@
     .leaflet-popup-content{width:210px!important;margin:13px 14px}
     .leaflet-control-attribution{font-size:9px!important}
     .hint{display:none}
+    .greet{left:50%;bottom:calc(74px + 12px);transform:translateX(-50%);padding:8px 13px 8px 10px;font-size:12px}
+    .greet:hover{transform:translateX(-50%) translateY(-2px)}
+    .toast{top:40%}
   }
 </style>
 </head>
@@ -211,6 +236,9 @@
     </div>
   </aside>
 </div>
+
+<button class="greet" id="greet"><span>🎄</span> Привет, Макс!</button>
+<div class="toast" id="toast">Макс, с наступающим! 🎉<small>Хорошей поездки 3–7 января · маршрут уже собран</small></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -454,6 +482,21 @@ map.fitBounds(bounds, { padding:[40, 40] });
 
 window.__map = map;
 window.__markers = markers;
+
+/* ---------- привет Максу ---------- */
+const toast = document.getElementById("toast");
+let toastTimer;
+function showToast(){
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+}
+document.getElementById("greet").addEventListener("click", showToast);
+toast.addEventListener("click", () => toast.classList.remove("show"));
+if (!sessionStorage.getItem("hi-max")) {
+  sessionStorage.setItem("hi-max", "1");
+  setTimeout(showToast, 900);
+}
 </script>
 </body>
 </html>
