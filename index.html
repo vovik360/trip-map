@@ -108,7 +108,7 @@
 
   /* ---------- приветствие ---------- */
   .greet{
-    position:fixed;left:396px;bottom:16px;z-index:450;
+    position:fixed;left:16px;bottom:16px;z-index:450;
     display:flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;
     border:0;cursor:pointer;font:600 12.5px/1 "Segoe UI",sans-serif;color:#1a1405;
     background:linear-gradient(135deg,#fbe9b6,var(--gold));
@@ -134,7 +134,7 @@
 
   /* ---------- кнопка слоя идей ---------- */
   .ideas-toggle{
-    position:fixed;right:16px;bottom:44px;z-index:460;
+    position:fixed;right:396px;bottom:40px;z-index:460;
     display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;
     border:1px solid rgba(233,196,106,.4);background:rgba(17,26,47,.94);color:#cfd9ee;
     font:600 12px/1 "Segoe UI",sans-serif;cursor:pointer;
@@ -346,7 +346,7 @@
 
     <div id="list"></div>
     <div id="ideaList" style="display:none"></div>
-    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v9</span></div>
+    <div class="hint">Галочки — выбор для маршрута. ○ справа — отметка «посетили». Стрелка → открывает карточку точки. <span style="opacity:.45">· v10</span></div>
 
     <div class="foot">
       <button class="route-sel" id="routeSel">Маршрут по выбранным (0)</button>
@@ -682,9 +682,11 @@ function yandexPoint(p){
 function googleRoute(p){
   return "https://www.google.com/maps/dir/?api=1&destination=" + p.lat + "," + p.lon + "&travelmode=driving";
 }
-function yandexSearch(p){
-  const q = p.name.split(" · ")[0];
-  return "https://yandex.ru/maps/?text=" + encodeURIComponent(q) + "&ll=" + p.lon + "," + p.lat + "&z=14";
+function yandexPin(p){
+  return "https://yandex.ru/maps/?pt=" + p.lon + "," + p.lat + "&z=16&l=map";
+}
+function yandexHere(p){
+  return "https://yandex.ru/maps/?whatshere%5Bzoom%5D=17&whatshere%5Bpoint%5D=" + p.lon + "," + p.lat;
 }
 
 /* ---------- база и расстояния ---------- */
@@ -847,9 +849,10 @@ IDEAS.forEach((p, i) => {
       <div class="pp-km">${fmtKm(p.km)} от отеля · идея</div>
       <p>${p.note}</p>
       <div class="pp-btns">
-        <a class="primary" target="_blank" rel="noopener" href="${yandexSearch(p)}">Яндекс Карты</a>
+        <a class="primary" target="_blank" rel="noopener" href="${yandexPin(p)}">Яндекс · точка</a>
         <a class="ghost" target="_blank" rel="noopener" href="${googleRoute(p)}">Google</a>
       </div>
+      <a class="pp-src" target="_blank" rel="noopener" href="${yandexHere(p)}">Карточка «что здесь» на Яндексе →</a>
       <div class="pp-tip">Скажи в чате «добавь ${letter}» — поставлю в план и пересчитаю нумерацию.</div>
     </div>`, { closeButton:true, maxWidth:300, maxHeight:380, autoPanPadding:[30,90] });
   m.addTo(ideaLayer);
